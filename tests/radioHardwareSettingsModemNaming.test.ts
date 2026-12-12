@@ -55,6 +55,27 @@ describe('RadioHardwareSettings modem transport naming', () => {
     sessionStorage.clear();
   });
 
+  it('limits Windows hardware edits to TCP, USB serial and disabled', async () => {
+    apiMock.get.mockResolvedValueOnce({ hardware: [
+      { key: 'modem_tcp', config: { radio_type: 'modem_tcp' } },
+      { key: 'modem_usb', config: { radio_type: 'modem_usb', serial_port_format: 'COM' } },
+    ] });
+    const wrapper = mountComponent({ radio_type: 'modem_tcp', modem_tcp: { host: 'localhost' } });
+    try {
+      await flushPromises();
+      await buttonWithText(wrapper, 'Edit Settings')!.trigger('click');
+      const radios = wrapper.findAll('select').find((s) => s.find('option[value="modem_usb"]').exists())!;
+      expect(radios.findAll('option').map((o) => o.attributes('value'))).toEqual([
+        'modem_tcp', 'modem_usb', 'none',
+      ]);
+      await radios.setValue('modem_usb');
+      await flushPromises();
+      expect(wrapper.html()).not.toContain('/dev/ttyACM0');
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
   it('hydrates legacy TCP data into canonical UI state, prefers canonical fields, and hides backend tokens', async () => {
     const wrapper = mountComponent({
       radio_type: 'pymc_tcp',

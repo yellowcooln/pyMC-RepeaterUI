@@ -12,6 +12,8 @@ import { useMultiRadioConfig } from '@/composables/useMultiRadioConfig';
 import RadioFrontendSettings from '@/components/configuration/RadioFrontendSettings.vue';
 import {
   normalizeModemHardwareOptions,
+  usesComPorts,
+  validComPort,
   normalizeModemTransportConfig,
 } from '@/utils/modemTransport';
 
@@ -51,7 +53,7 @@ const {
   ensureSelection,
 } = useMultiRadioConfig();
 
-const radioTypeOptions = computed<RadioTypeOption[]>(() => [
+const allRadioTypes = computed<RadioTypeOption[]>(() => [
   {
     value: 'sx1262',
     label: 'sx1262',
@@ -103,6 +105,10 @@ const serialDevicesLoading = ref(false);
 const serialDevicesError = useUiMessageRef(t, '');
 const useCustomSerialPath = ref(false);
 const hardwareOptions = ref<HardwareOption[]>([]);
+const comPorts = computed(() => usesComPorts(hardwareOptions.value));
+const radioTypeOptions = computed(() => comPorts.value
+  ? allRadioTypes.value.filter(({ value }) => ['modem_tcp', 'modem_usb', 'none'].includes(value))
+  : allRadioTypes.value);
 const hardwareOptionsLoading = ref(false);
 const hardwareOptionsError = useUiMessageRef(t, '');
 const selectedBoardPresetKey = ref('');
@@ -138,6 +144,9 @@ const kissPort = ref('');
 const kissBaudRate = ref(9600);
 
 const modemUsbPort = ref('');
+watch(comPorts, (windows) => {
+  if (windows && modemUsbPort.value === '/dev/ttyACM0') modemUsbPort.value = '';
+});
 const modemUsbBaudRate = ref(921600);
 
 const modemTcpHost = ref('');
@@ -511,7 +520,7 @@ function loadHardwareFormFromSections(sections: {
   kissPort.value = asString(kiss.port, '/dev/ttyUSB0');
   kissBaudRate.value = asNumber(kiss.baud_rate, 9600);
 
-  modemUsbPort.value = asString(modemUsb.port, '/dev/ttyACM0');
+  modemUsbPort.value = asString(modemUsb.port, comPorts.value ? '' : '/dev/ttyACM0');
   modemUsbBaudRate.value = asNumber(modemUsb.baudrate, 921600);
 
   modemTcpHost.value = asString(modemTcp.host, '');
@@ -1207,6 +1216,10 @@ function validateMultiRadioHardware(
 }
 
 function buildHardwarePayloadFromForm(): Record<string, unknown> | null {
+  if (selectedRadioType.value === 'modem_usb' && comPorts.value && !validComPort(modemUsbPort.value)) {
+    errorMessage.value = uiMessage('screens.Setup.windows_com_port');
+    return null;
+  }
   if (selectedRadioType.value === 'modem_tcp' && !modemTcpHost.value.trim()) {
     errorMessage.value = uiMessage('settings.RadioHardwareSettings.tcpModemHostIsRequiredForModemTcp');
     return null;
@@ -2278,6 +2291,7 @@ watch(
                   class="cfg-select min-h-11 flex-1"
                   :disabled="useCustomSerialPath"
                 >
+                  <option v-if="comPorts" disabled value="">{{ t('screens.Setup.select_com_port') }}</option>
                   <option
                     v-if="modemUsbPort && !serialDevices.some((d) => d.device === modemUsbPort)"
                     :value="modemUsbPort"
@@ -2319,7 +2333,7 @@ watch(
                 v-model="modemUsbPort"
                 type="text"
                 class="cfg-input min-h-11"
-                placeholder="/dev/ttyACM0"
+                :placeholder="comPorts ? 'COM3' : '/dev/ttyACM0'"
               />
 
               <p

@@ -3,6 +3,8 @@ import { ref, computed } from 'vue';
 import {
   canonicalModemTransport,
   normalizeModemHardwareOptions,
+  usesComPorts,
+  validComPort,
 } from '@/utils/modemTransport';
 
 interface RadioPreset {
@@ -59,6 +61,7 @@ export const useSetupStore = defineStore('setup', () => {
 
   // Data from API
   const hardwareOptions = ref<HardwareOption[]>([]);
+  const comPorts = computed(() => usesComPorts(hardwareOptions.value));
   const radioPresets = ref<RadioPreset[]>([]);
 
   // Loading states
@@ -78,6 +81,7 @@ export const useSetupStore = defineStore('setup', () => {
       case 4: {
         if (!selectedHardware.value) return false;
         const k = canonicalModemTransport(selectedHardware.value.key);
+        if (k === 'modem_usb' && comPorts.value) return validComPort(usbPort.value);
         if (k === 'kiss' || k === 'modem_usb') return usbPort.value.trim().length > 0;
         if (k === 'modem_tcp') return tcpHost.value.trim().length > 0;
         return true;
@@ -91,7 +95,7 @@ export const useSetupStore = defineStore('setup', () => {
               customRadio.value.tx_power
           : selectedRadioPreset.value !== null;
       case 6:
-        return adminPassword.value.length >= 6 && adminPassword.value === confirmPassword.value;
+        return adminPassword.value.trim().length >= 8 && adminPassword.value === confirmPassword.value;
       default:
         return false;
     }
@@ -116,6 +120,10 @@ export const useSetupStore = defineStore('setup', () => {
       hardwareOptions.value = normalizeModemHardwareOptions<HardwareOption>(
         (data.hardware || []) as HardwareOption[],
       );
+      if (comPorts.value) {
+        selectedHardwareConnection.value ??= 'network';
+        if (usbPort.value === '/dev/ttyACM0') usbPort.value = '';
+      }
     } catch (e) {
       error.value = e instanceof Error ? e.message : 'Failed to load hardware options';
       console.error('Error fetching hardware options:', e);
@@ -224,7 +232,7 @@ export const useSetupStore = defineStore('setup', () => {
             }
             if (k === 'modem_usb') {
               return {
-                modem_usb_port: usbPort.value.trim() || '/dev/ttyACM0',
+                modem_usb_port: usbPort.value.trim() || (comPorts.value ? '' : '/dev/ttyACM0'),
                 modem_usb_baudrate: 921600,
               };
             }
@@ -281,7 +289,7 @@ export const useSetupStore = defineStore('setup', () => {
       .toString()
       .padStart(4, '0')}`;
     selectedHardware.value = null;
-    selectedHardwareConnection.value = null;
+    selectedHardwareConnection.value = comPorts.value ? 'network' : null;
     selectedRadioPreset.value = null;
     useCustomRadio.value = false;
     customRadio.value = {
@@ -293,7 +301,7 @@ export const useSetupStore = defineStore('setup', () => {
     };
     adminPassword.value = '';
     confirmPassword.value = '';
-    usbPort.value = '/dev/ttyACM0';
+    usbPort.value = comPorts.value ? '' : '/dev/ttyACM0';
     tcpHost.value = '';
     tcpPort.value = 5055;
     tcpToken.value = '';
@@ -317,6 +325,7 @@ export const useSetupStore = defineStore('setup', () => {
     adminPassword,
     confirmPassword,
     hardwareOptions,
+    comPorts,
     radioPresets,
     isLoading,
     isSubmitting,

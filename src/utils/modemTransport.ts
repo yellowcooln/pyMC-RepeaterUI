@@ -100,3 +100,14 @@ export function normalizeModemHardwareOptions<T extends HardwareOptionLike>(opti
 
   return [...selected.values()];
 }
+
+/** The host, not the browser's operating system, determines serial naming. */
+export function usesComPorts(options: HardwareOptionLike[]): boolean {
+  return options.some(
+    (option) => option.key === 'modem_usb' && option.config?.serial_port_format === 'COM',
+  );
+}
+
+export function validComPort(port: string): boolean {
+  return /^COM[1-9][0-9]*$/i.test(port.trim());
+}

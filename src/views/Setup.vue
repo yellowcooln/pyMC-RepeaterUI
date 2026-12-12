@@ -158,7 +158,7 @@ const showWizardNavigation = computed(() => {
 
 type ConnectionType = 'gpio' | 'usb' | 'network';
 
-const connectionFilters = computed<Array<{ key: ConnectionType; title: string; description: string }>>(() => [
+const allConnectionFilters = computed<Array<{ key: ConnectionType; title: string; description: string }>>(() => [
   {
     key: 'gpio',
     title: t('screens.Setup.hat_gpio_based_device'),
@@ -175,6 +175,16 @@ const connectionFilters = computed<Array<{ key: ConnectionType; title: string; d
     description: t('screens.Setup.remote_openhop_modem_reached_over_lan_wi_fi'),
   },
 ]);
+
+const connectionFilters = computed(() => {
+  if (!setupStore.comPorts) return allConnectionFilters.value;
+  return allConnectionFilters.value
+    .filter(({ key }) => key !== 'gpio')
+    .reverse()
+    .map((option) => option.key === 'usb'
+      ? { ...option, description: t('settings.RadioHardwareSettings.usbCdcConnectionToAnOpenhopModem') }
+      : option);
+});
 
 function getHardwareConnectionType(
   hardware: { key: string; config?: Record<string, unknown> },
@@ -632,7 +642,7 @@ const stepTitles = computed(() => [
           <!-- Connection Type Step -->
           <div v-else-if="setupStore.currentStep === 3" class="space-y-6 mt-8">
             <p class="text-content-secondary dark:text-content-primary/opacity-heavy text-center mb-6"> {{ t('screens.Setup.choose_how_your_radio_hardware_connects_to_this') }} </p>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-5xl mx-auto">
+            <div class="grid grid-cols-1 gap-4 max-w-5xl mx-auto" :class="setupStore.comPorts ? 'md:grid-cols-2' : 'md:grid-cols-3'">
               <button
                 v-for="connection in connectionFilters"
                 :key="connection.key"
@@ -770,6 +780,7 @@ const stepTitles = computed(() => [
                               class="modal-select px-4 py-3 font-mono"
                               :disabled="useCustomUsbPath"
                             >
+                              <option v-if="setupStore.comPorts" disabled value="">{{ t('screens.Setup.select_com_port') }}</option>
                               <option
                                 v-if="setupStore.usbPort && !serialDevices.some((d) => d.device === setupStore.usbPort)"
                                 :value="setupStore.usbPort"
@@ -801,7 +812,7 @@ const stepTitles = computed(() => [
                             v-model="setupStore.usbPort"
                             type="text"
                             class="modal-input px-4 py-3 font-mono"
-                            placeholder="/dev/ttyACM0"
+                            :placeholder="setupStore.comPorts ? 'COM3' : '/dev/ttyACM0'"
                           />
 
                           <p
@@ -811,7 +822,8 @@ const stepTitles = computed(() => [
                             {{ serialDevicesError }}
                           </p>
                         </div>
-                        <p class="text-content-muted text-xs mt-2"> {{ t('screens.Setup.the_usb_cdc_device_path_for_your_modem') }} <span class="font-mono">/dev/lora-modem</span>.
+                        <p v-if="setupStore.comPorts" class="text-content-muted text-xs mt-2">{{ t('screens.Setup.windows_com_port') }}</p>
+                        <p v-else class="text-content-muted text-xs mt-2"> {{ t('screens.Setup.the_usb_cdc_device_path_for_your_modem') }} <span class="font-mono">/dev/lora-modem</span>.
                         </p>
                       </div>
                     </div>
@@ -1090,7 +1102,7 @@ const stepTitles = computed(() => [
                   v-model="setupStore.adminPassword"
                   type="password"
                   class="modal-input px-4 py-3"
-                  :placeholder="t('screens.Setup.enter_password_min_6_characters')"
+                  :placeholder="t('screens.Setup.enter_password_min_8_characters')"
                   minlength="6"
                 />
               </div>
