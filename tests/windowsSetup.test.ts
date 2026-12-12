@@ -43,6 +43,7 @@ it('advertises network first, hides GPIO and requires an explicit Windows COM po
     store.currentStep = 4;
     await flushPromises();
     expect(wrapper.html()).not.toContain('/dev/');
+    expect(wrapper.text()).toContain('Enter COM port manually');
     expect(store.usbPort).toBe('');
     expect(store.canGoNext).toBe(false);
     await wrapper.get('input[type="checkbox"]').setValue(true);
@@ -51,6 +52,9 @@ it('advertises network first, hides GPIO and requires an explicit Windows COM po
     expect(store.canGoNext).toBe(false);
     await input.setValue('COM128');
     expect(store.canGoNext).toBe(true);
+    store.currentStep = 6;
+    await flushPromises();
+    expect(wrapper.get('input[type="password"]').attributes('minlength')).toBe('8');
     store.reset();
     expect(store.usbPort).toBe('');
     expect(store.selectedHardwareConnection).toBe('network');

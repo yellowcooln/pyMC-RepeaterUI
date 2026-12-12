@@ -399,7 +399,7 @@ const stepTitles = computed(() => [
 
     <div class="w-full max-w-4xl relative z-10">
       <!-- Progress Bar -->
-      <div class="mb-8" v-if="showWizardNavigation">
+      <div class="mb-8 pr-14 lg:pr-0" v-if="showWizardNavigation">
         <div class="flex flex-wrap justify-between mb-2">
           <span class="text-content-secondary dark:text-content-muted text-sm"
             >{{ t('screens.Setup.step_value1_of_value2', { value1: setupStore.currentStep, value2: setupStore.totalSteps }) }}</span
@@ -805,7 +805,7 @@ const stepTitles = computed(() => [
                           </div>
 
                           <label class="flex items-center gap-2 text-xs text-content-secondary dark:text-content-muted">
-                            <input v-model="useCustomUsbPath" type="checkbox" /> {{ t('screens.Setup.enter_custom_device_path') }} </label>
+                            <input v-model="useCustomUsbPath" type="checkbox" /> {{ setupStore.comPorts ? t('screens.Setup.enter_com_port') : t('screens.Setup.enter_custom_device_path') }} </label>
 
                           <input
                             v-if="useCustomUsbPath"
@@ -1103,7 +1103,7 @@ const stepTitles = computed(() => [
                   type="password"
                   class="modal-input px-4 py-3"
                   :placeholder="t('screens.Setup.enter_password_min_8_characters')"
-                  minlength="6"
+                  minlength="8"
                 />
               </div>
               <div>

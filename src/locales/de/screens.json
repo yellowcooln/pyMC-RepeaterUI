@@ -968,6 +968,7 @@
     "configure_the_connection_to_your_modem": "Verbindung zum Modem konfigurieren",
     "value1_current": "{value1} (aktuell)",
     "windows_com_port": "COM-Port auswählen oder manuell eingeben, z. B. COM3.",
+    "enter_com_port": "COM-Port manuell eingeben",
     "select_com_port": "COM-Port auswählen",
     "enter_custom_device_path": "Eigenen Gerätepfad eingeben",
     "the_usb_cdc_device_path_for_your_modem": "USB-CDC-Gerätepfad des Modems. Mit installierter openHop-udev-Regel erscheint es möglicherweise als",

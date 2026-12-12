@@ -949,6 +949,7 @@
     "value1_current": "{value1} (current)",
     "refresh": "Refresh",
     "windows_com_port": "Choose a COM port or enter one manually, for example COM3.",
+    "enter_com_port": "Enter COM port manually",
     "select_com_port": "Select a COM port",
     "enter_custom_device_path": "Enter custom device path",
     "the_usb_cdc_device_path_for_your_modem": "The USB-CDC device path for your modem. If you have the openHop udev rule installed it may appear as",
